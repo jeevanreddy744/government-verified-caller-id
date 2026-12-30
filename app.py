@@ -1,11 +1,28 @@
 from flask import Flask, render_template, request, redirect, url_for
 import sqlite3
 import os
+import re
+from flask import abort
 
 app = Flask(__name__)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATABASE = os.path.join(BASE_DIR, "database.db")
+DATABASE = os.environ.get("CALLER_DEMO_DB") or os.path.join(BASE_DIR, "database.db")
+
+
+def normalize(value):
+    number = re.sub(r"[ ()-]", "", value)
+    number = number.removeprefix("+91")
+    if not re.fullmatch("[0-9]{10}", number):
+        abort(400, description="Enter a ten-digit demo number.")
+    return number
+
+
+@app.after_request
+def privacy(response):
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 # =========================================================
@@ -59,8 +76,8 @@ def init_database():
             "official_department",
             "Police",
             "Telangana",
-            "Official Number Verified",
-            "Demo / Official Source",
+            "Demo directory match",
+            "Local example directory",
             "2026-09-07",
             "Prototype demonstration record"
         ),
@@ -70,8 +87,8 @@ def init_database():
             "official_department",
             "Fire Services",
             "Telangana",
-            "Official Number Verified",
-            "Demo / Official Source",
+            "Demo directory match",
+            "Local example directory",
             "2026-09-07",
             "Prototype demonstration record"
         ),
@@ -81,8 +98,8 @@ def init_database():
             "official_department",
             "Revenue",
             "Telangana",
-            "Official Number Verified",
-            "Demo / Official Source",
+            "Demo directory match",
+            "Local example directory",
             "2026-09-07",
             "Prototype demonstration record"
         ),
@@ -181,6 +198,7 @@ def home():
 
 @app.route("/incoming/<phone_number>")
 def incoming_call(phone_number):
+    phone_number = normalize(phone_number)
 
     connection = get_connection()
     cursor = connection.cursor()
@@ -196,8 +214,12 @@ def incoming_call(phone_number):
 
     caller = cursor.fetchone()
 
-    if caller is None:
-
+    if caller is not None:
+        caller = dict(caller)
+        caller["verification_status"] = "Demo match only. Identity unconfirmed."
+        caller["source"] = "Local example directory"
+        caller["verified_date"] = ""
+    else:
         caller = {
             "phone_number": phone_number,
             "caller_name": "Unknown Number",
@@ -224,6 +246,7 @@ def incoming_call(phone_number):
         caller["category"]
     ))
 
+    cursor.execute("DELETE FROM call_history WHERE id NOT IN (SELECT id FROM call_history ORDER BY id DESC LIMIT 5)")
     connection.commit()
     connection.close()
 
@@ -239,6 +262,7 @@ def incoming_call(phone_number):
 
 @app.route("/api/caller/<phone_number>")
 def get_caller(phone_number):
+    phone_number = normalize(phone_number)
 
     connection = get_connection()
     cursor = connection.cursor()
@@ -270,9 +294,9 @@ def get_caller(phone_number):
         "category": caller["category"],
         "department": caller["department"],
         "location": caller["location"],
-        "verification_status": caller["verification_status"],
-        "source": caller["source"],
-        "verified_date": caller["verified_date"],
+        "verification_status": "Demo match only. Identity unconfirmed.",
+        "source": "Local example directory",
+        "verified_date": "",
         "notes": caller["notes"]
     }
 
@@ -339,132 +363,15 @@ def manage_numbers():
 
     connection.close()
 
-    return render_template(
-        "manage_numbers.html",
-        callers=callers
-    )
+    return {"mode": "read-only demo", "examples": [
+        {"number": row["phone_number"], "name": row["caller_name"]} for row in callers
+    ]}
 
 
-# =========================================================
-# ADD GOVERNMENT NUMBER
-# =========================================================
-
-@app.route("/add-number", methods=["POST"])
-def add_number():
-
-    phone_number = request.form.get(
-        "phone_number",
-        ""
-    ).strip()
-
-    caller_name = request.form.get(
-        "caller_name",
-        ""
-    ).strip()
-
-    department = request.form.get(
-        "department",
-        ""
-    ).strip()
-
-    location = request.form.get(
-        "location",
-        ""
-    ).strip()
-
-    verification_status = request.form.get(
-        "verification_status",
-        "Official Number Verified"
-    ).strip()
-
-    source = request.form.get(
-        "source",
-        ""
-    ).strip()
-
-    verified_date = request.form.get(
-        "verified_date",
-        ""
-    ).strip()
-
-    notes = request.form.get(
-        "notes",
-        ""
-    ).strip()
-
-    if not phone_number or not caller_name:
-
-        return redirect(
-            url_for("manage_numbers")
-        )
-
-    if not phone_number.isdigit() or len(phone_number) != 10:
-
-        return redirect(
-            url_for("manage_numbers")
-        )
-
-    connection = get_connection()
-    cursor = connection.cursor()
-
-    cursor.execute("""
-        INSERT OR REPLACE INTO callers
-        (
-            phone_number,
-            caller_name,
-            category,
-            department,
-            location,
-            verification_status,
-            source,
-            verified_date,
-            notes
-        )
-        VALUES (?, ?, 'official_department', ?, ?, ?, ?, ?, ?)
-    """, (
-        phone_number,
-        caller_name,
-        department,
-        location,
-        verification_status,
-        source,
-        verified_date,
-        notes
-    ))
-
-    connection.commit()
-    connection.close()
-
-    return redirect(
-        url_for("manage_numbers")
-    )
-
-
-# =========================================================
-# DELETE GOVERNMENT NUMBER
-# =========================================================
-
-@app.route("/delete-number/<int:caller_id>", methods=["POST"])
-def delete_number(caller_id):
-
-    connection = get_connection()
-    cursor = connection.cursor()
-
-    cursor.execute(
-        """
-        DELETE FROM callers
-        WHERE id = ?
-        AND category = 'official_department'
-        """,
-        (caller_id,)
-    )
-
-    connection.commit()
-    connection.close()
-
-    return redirect(
-        url_for("manage_numbers")
-    )
+@app.post("/add-number")
+@app.post("/delete-number/<int:caller_id>")
+def editing_disabled(caller_id=None):
+    abort(403, description="Directory editing is disabled in the demo.")
 
 
 # =========================================================
@@ -487,7 +394,7 @@ def test_history():
     connection.close()
 
     return {
-        "database": DATABASE,
+
         "total_calls_saved": total
     }
 
@@ -511,4 +418,4 @@ if __name__ == "__main__":
     print("========================================")
     print("")
 
-    app.run(debug=True)
+    app.run(debug=False)
