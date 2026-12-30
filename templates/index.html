@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Government Verified Caller ID</title>
+    <title>Caller ID simulator</title>
 
     <style>
         * {
@@ -348,7 +348,7 @@
 
     <div class="topbar">
 
-        <h1>Government Verified Caller ID</h1>
+        <h1>Caller ID simulator</h1>
 
         <span>Prototype Dashboard</span>
 
@@ -361,11 +361,10 @@
 
         <div class="hero">
 
-            <h2>Caller Verification Dashboard</h2>
+            <h2>Explore directory matches</h2>
 
             <p>
-                Identify government, business, personal, spam and
-                unverified numbers before responding to a call.
+                All records are examples. A directory match cannot confirm who is calling.
             </p>
 
 
@@ -375,14 +374,14 @@
                     href="/manage-numbers"
                     class="btn primary"
                 >
-                    🏛️ Manage Government Numbers
+                    🏛️ View demo directory
                 </a>
 
                 <a
-                    href="/incoming/8712662511"
+                    href="/incoming/0000000100"
                     class="btn secondary"
                 >
-                    📞 Test Incoming Call
+                    📞 Simulate a call
                 </a>
 
             </div>
@@ -390,6 +389,7 @@
         </div>
 
 
+        <a class="btn secondary" href="/incoming/0000000000">Try an unknown number</a>
         <!-- QUICK DEMO -->
 
         <div class="section">
@@ -405,18 +405,18 @@
 
             <div class="demo-grid">
 
-                <!-- OFFICIAL -->
+                <!-- EXAMPLE -->
 
                 <div class="demo-card">
 
                     <h4>🏛️ Government</h4>
 
                     <p>
-                        Addagudur Police Station
+                        Demo District Office
                     </p>
 
                     <a
-                        href="/incoming/8712662511"
+                        href="/incoming/0000000100"
                         class="demo-btn"
                     >
                         Simulate Call
@@ -436,7 +436,7 @@
                     </p>
 
                     <a
-                        href="/incoming/9876543211"
+                        href="/incoming/0000000103"
                         class="demo-btn"
                     >
                         Simulate Call
@@ -456,7 +456,7 @@
                     </p>
 
                     <a
-                        href="/incoming/9876543212"
+                        href="/incoming/0000000105"
                         class="demo-btn"
                     >
                         Simulate Call
@@ -517,7 +517,7 @@
                     </div>
 
                     <div class="category-name">
-                        Official Department
+                        Department example
                     </div>
 
                 </div>
@@ -621,7 +621,7 @@
                                 {% if call["category"] == "official_department" %}
 
                                     <span class="badge badge-official">
-                                        OFFICIAL
+                                        EXAMPLE
                                     </span>
 
                                 {% elif call["category"] == "business" %}
@@ -673,7 +673,7 @@
 
         <div class="footer-note">
 
-            Government Verified Caller ID • Prototype
+            Caller ID simulator • Prototype
 
         </div>
 

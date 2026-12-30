@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Incoming Call - Government Verified Caller ID</title>
+    <title>Incoming Call - Caller ID simulator</title>
 
     <style>
         * {
@@ -272,11 +272,11 @@
 <div class="phone">
 
     <div class="top-bar">
-        <span>Government Verified Caller ID</span>
+        <span>Caller ID simulator</span>
         <span>● PROTECTED</span>
     </div>
 
-    <div class="incoming">INCOMING CALL</div>
+    <div class="incoming">SIMULATED CALL</div>
 
     <div class="caller-circle {{ caller['category'] }}">
         {% if caller['category'] == 'official_department' %}
@@ -300,7 +300,7 @@
 
     <div class="badge {{ caller['category'] }}">
         {% if caller['category'] == 'official_department' %}
-            🟣 OFFICIAL DEPARTMENT
+            🟣 DEPARTMENT EXAMPLE
         {% elif caller['category'] == 'business' %}
             🟢 BUSINESS
         {% elif caller['category'] == 'personal' %}
@@ -313,13 +313,13 @@
     </div>
 
     <div class="verified-card">
-        <div class="verified-title">🛡️ Caller verification</div>
+        <div class="verified-title">🛡️ Directory result</div>
         <div class="verified-status">
             {{ caller["verification_status"] or "Verification unavailable" }}
         </div>
 
         <button class="verify-button" onclick="toggleVerification()">
-            🔎 VIEW VERIFICATION DETAILS
+            🔎 VIEW DIRECTORY DETAILS
         </button>
 
         <div id="details" class="details">
@@ -358,17 +358,17 @@
 
     {% if caller['category'] != 'official_department' %}
     <button class="report-button" onclick="reportNumber()">
-        🚩 REPORT NUMBER
+        🚩 SIMULATE REPORT
     </button>
 
     <div id="reported" class="reported">
-        ✓ Number reported successfully
+        ✓ Demo complete. No report was sent.
     </div>
     {% endif %}
 
     <div class="safety">
         🛡️ <strong>Safety:</strong>
-        Verification is based on the phone number and available records.
+        This is a simulated directory lookup.
         It does not guarantee who is physically speaking.
     </div>
 
@@ -391,7 +391,7 @@
     </button>
 
     <div class="footer">
-        Government Verified Caller ID • Prototype
+        Caller ID simulator • Prototype
     </div>
 
 </div>
@@ -403,10 +403,10 @@
 
         if (details.style.display === "block") {
             details.style.display = "none";
-            button.innerText = "🔎 VIEW VERIFICATION DETAILS";
+            button.innerText = "🔎 VIEW DIRECTORY DETAILS";
         } else {
             details.style.display = "block";
-            button.innerText = "▲ HIDE VERIFICATION DETAILS";
+            button.innerText = "▲ HIDE DIRECTORY DETAILS";
         }
     }
 
