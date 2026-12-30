@@ -1,8 +1,7 @@
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, render_template, abort
 import sqlite3
 import os
 import re
-from flask import abort
 
 app = Flask(__name__)
 
@@ -45,7 +44,7 @@ def init_database():
     cursor = connection.cursor()
 
     cursor.execute("""
-        CREATE TABLE IF NOT EXISTS callers (
+        CREATE TABLE IF NOT EXISTS demo_entries (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             phone_number TEXT UNIQUE NOT NULL,
             caller_name TEXT NOT NULL,
@@ -60,7 +59,7 @@ def init_database():
     """)
 
     cursor.execute("""
-        CREATE TABLE IF NOT EXISTS call_history (
+        CREATE TABLE IF NOT EXISTS demo_history (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             phone_number TEXT NOT NULL,
             caller_name TEXT NOT NULL,
@@ -71,10 +70,10 @@ def init_database():
 
     demo_callers = [
         (
-            "8712662511",
-            "Addagudur Police Station",
+            "0000000100",
+            "Demo District Office",
             "official_department",
-            "Police",
+            "Administration",
             "Telangana",
             "Demo directory match",
             "Local example directory",
@@ -82,8 +81,8 @@ def init_database():
             "Prototype demonstration record"
         ),
         (
-            "8712662522",
-            "Telangana Fire Services",
+            "0000000101",
+            "Demo Fire Services",
             "official_department",
             "Fire Services",
             "Telangana",
@@ -93,8 +92,8 @@ def init_database():
             "Prototype demonstration record"
         ),
         (
-            "8712662533",
-            "Revenue Department",
+            "0000000102",
+            "Demo Revenue Office",
             "official_department",
             "Revenue",
             "Telangana",
@@ -104,7 +103,7 @@ def init_database():
             "Prototype demonstration record"
         ),
         (
-            "9876543211",
+            "0000000103",
             "ABC Business",
             "business",
             "Business",
@@ -115,7 +114,7 @@ def init_database():
             "Prototype demonstration record"
         ),
         (
-            "9876543210",
+            "0000000104",
             "Rahul",
             "personal",
             "",
@@ -126,7 +125,7 @@ def init_database():
             "Prototype demonstration record"
         ),
         (
-            "9876543212",
+            "0000000105",
             "Potential Spam",
             "spam",
             "",
@@ -141,7 +140,7 @@ def init_database():
     for caller in demo_callers:
 
         cursor.execute("""
-            INSERT OR IGNORE INTO callers
+            INSERT OR IGNORE INTO demo_entries
             (
                 phone_number,
                 caller_name,
@@ -177,7 +176,7 @@ def home():
             caller_name,
             category,
             call_time
-        FROM call_history
+        FROM demo_history
         ORDER BY id DESC
         LIMIT 5
     """)
@@ -193,7 +192,7 @@ def home():
 
 
 # =========================================================
-# INCOMING CALL
+# SIMULATED CALL
 # =========================================================
 
 @app.route("/incoming/<phone_number>")
@@ -206,7 +205,7 @@ def incoming_call(phone_number):
     cursor.execute(
         """
         SELECT *
-        FROM callers
+        FROM demo_entries
         WHERE phone_number = ?
         """,
         (phone_number,)
@@ -233,7 +232,7 @@ def incoming_call(phone_number):
         }
 
     cursor.execute("""
-        INSERT INTO call_history
+        INSERT INTO demo_history
         (
             phone_number,
             caller_name,
@@ -246,7 +245,7 @@ def incoming_call(phone_number):
         caller["category"]
     ))
 
-    cursor.execute("DELETE FROM call_history WHERE id NOT IN (SELECT id FROM call_history ORDER BY id DESC LIMIT 5)")
+    cursor.execute("DELETE FROM demo_history WHERE id NOT IN (SELECT id FROM demo_history ORDER BY id DESC LIMIT 5)")
     connection.commit()
     connection.close()
 
@@ -270,7 +269,7 @@ def get_caller(phone_number):
     cursor.execute(
         """
         SELECT *
-        FROM callers
+        FROM demo_entries
         WHERE phone_number = ?
         """,
         (phone_number,)
@@ -318,7 +317,7 @@ def recent_calls():
             caller_name,
             category,
             call_time
-        FROM call_history
+        FROM demo_history
         ORDER BY id DESC
         LIMIT 5
     """)
@@ -354,17 +353,17 @@ def manage_numbers():
 
     cursor.execute("""
         SELECT *
-        FROM callers
+        FROM demo_entries
         WHERE category = 'official_department'
         ORDER BY id DESC
     """)
 
-    callers = cursor.fetchall()
+    demo_entries = cursor.fetchall()
 
     connection.close()
 
     return {"mode": "read-only demo", "examples": [
-        {"number": row["phone_number"], "name": row["caller_name"]} for row in callers
+        {"number": row["phone_number"], "name": row["caller_name"]} for row in demo_entries
     ]}
 
 
@@ -386,7 +385,7 @@ def test_history():
 
     cursor.execute("""
         SELECT COUNT(*) AS total
-        FROM call_history
+        FROM demo_history
     """)
 
     total = cursor.fetchone()["total"]
@@ -411,7 +410,7 @@ if __name__ == "__main__":
 
     print("")
     print("========================================")
-    print(" Government Verified Caller ID")
+    print(" Caller ID simulator")
     print("========================================")
     print("Database:", DATABASE)
     print("Server: http://127.0.0.1:5000")

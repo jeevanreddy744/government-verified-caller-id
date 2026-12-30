@@ -18,7 +18,7 @@ class DirectoryTests(TestCase):
         self.client = app.app.test_client()
 
     def test_match(self):
-        result = self.client.get("/api/caller/+91-87126-62511")
+        result = self.client.get("/api/caller/+91-00000-00100")
         self.assertTrue(result.json["found"])
         self.assertIn("unconfirmed", result.json["verification_status"])
         self.assertEqual(result.headers["Cache-Control"], "no-store")
@@ -41,5 +41,20 @@ class DirectoryTests(TestCase):
         self.assertEqual(self.client.get("/").status_code, 200)
 
     def test_demo(self):
-        self.assertIn(b"Identity unconfirmed", self.client.get("/incoming/8712662511").data)
+        self.assertIn(b"Identity unconfirmed", self.client.get("/incoming/0000000100").data)
         self.assertFalse(self.client.get("/api/caller/0000000000").json["found"])
+
+    def test_legacy_records_untouched(self):
+        import app
+        from contextlib import closing
+        with closing(app.get_connection()) as db:
+            db.execute("CREATE TABLE call_history (id INTEGER)")
+            db.execute("INSERT INTO call_history VALUES (42)")
+            db.commit()
+            self.client.get("/incoming/0000000100")
+            self.assertEqual(db.execute("SELECT id FROM call_history").fetchone()[0], 42)
+
+    def test_home_links(self):
+        import re
+        for path in re.findall(r'href="(/incoming/[0-9]+)"', self.client.get("/").text):
+            self.assertEqual(self.client.get(path).status_code, 200)
